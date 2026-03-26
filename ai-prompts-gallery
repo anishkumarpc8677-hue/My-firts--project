@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Visions — Viral Art Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #080810;
+      --surface: #0f0f1e;
+      --border: rgba(255,255,255,0.07);
+      --accent: #a78bfa;
+      --hot: #f43f5e;
+      --gold: #fbbf24;
+      --text: #f1f0ff;
+      --muted: #6b6b8a;
+      --prompt-bg: #0a0a18;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; }
+
+    /* HEADER */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(20px);
+      background: rgba(8,8,16,0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      font-family: 'Space Mono', monospace; font-weight: 700;
+      font-size: 1rem; letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--hot));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    nav { display: flex; gap: 2rem; align-items: center; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem; letter-spacing: 1px; transition: color 0.2s; }
+    nav a:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      text-align: center; padding: 6rem 1.5rem 4rem;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; top: -100px; left: 50%;
+      transform: translateX(-50%); width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(167,139,250,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .trending-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.3);
+      color: var(--hot); font-family: 'Space Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 2px; padding: 6px 18px;
+      border-radius: 100px; margin-bottom: 2rem;
+      animation: fadeIn 0.6s ease both;
+    }
+    .fire { animation: flicker 1s infinite alternate; }
+    @keyframes flicker { from { opacity: 0.8; } to { opacity: 1; } }
+    .hero h1 {
+      font-size: clamp(2.5rem, 8vw, 5.5rem); font-weight: 800;
+      line-height: 1.05; letter-spacing: -2px; margin-bottom: 1.2rem;
+      animation: fadeUp 0.8s ease 0.1s both;
+    }
+    .hero h1 .hl {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--hot) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero p {
+      font-size: 1.05rem; color: var(--muted); max-width: 480px;
+      margin: 0 auto 2.5rem; line-height: 1.7;
+      animation: fadeUp 0.8s ease 0.2s both;
+    }
+
+    /* STATS */
+    .stats {
+      display: flex; justify-content: center; gap: 3rem;
+      flex-wrap: wrap; padding: 2rem;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      margin: 0 0 4rem;
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: 'Space Mono', monospace; font-size: 1.8rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--hot));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .stat-label { font-size: 0.75rem; letter-spacing: 2px; color: var(--muted); margin-top: 4px; }
+
+    /* FILTER */
+    .filter-bar {
+      display: flex; gap: 0.5rem; padding: 0 1.5rem;
+      max-width: 1200px; margin: 0 auto 2.5rem;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      flex-shrink: 0; font-family: 'Space Mono', monospace; font-size: 0.7rem;
+      letter-spacing: 2px; padding: 8px 20px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); cursor: pointer; border-radius: 100px; transition: all 0.25s;
+    }
+    .filter-btn.active, .filter-btn:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+
+    /* GALLERY */
+    .gallery-wrap { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem 6rem; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 2rem; }
+
+    /* CARD */
+    .art-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), border-color 0.35s, box-shadow 0.35s;
+      opacity: 0; transform: translateY(30px);
+      animation: revealCard 0.6s ease forwards;
+    }
+    .art-card:nth-child(1){animation-delay:0.1s}.art-card:nth-child(2){animation-delay:0.2s}
+    .art-card:nth-child(3){animation-delay:0.3s}.art-card:nth-child(4){animation-delay:0.4s}
+    .art-card:nth-child(5){animation-delay:0.5s}.art-card:nth-child(6){animation-delay:0.6s}
+    .art-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(167,139,250,0.3);
+      box-shadow: 0 20px 60px rgba(167,139,250,0.1);
+    }
+
+    /* IMAGE */
+    .img-wrap {
+      position: relative; width: 100%; aspect-ratio: 1 / 1;
+      overflow: hidden; background: #0a0a18;
+    }
+    .img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.5s ease;
+    }
+    .art-card:hover .img-wrap img { transform: scale(1.04); }
+
+    .img-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      color: rgba(255,255,255,0.25); font-size: 0.72rem;
+      letter-spacing: 2px; font-family: 'Space Mono', monospace;
+    }
+
+    .grad-1{background:linear-gradient(135deg,#1a0533,#6b21a8,#f59e0b,#dc2626)}
+    .grad-2{background:linear-gradient(135deg,#0c1445,#1e40af,#06b6d4,#a855f7)}
+    .grad-3{background:linear-gradient(135deg,#0f2027,#203a43,#2c5364,#00d4aa)}
+    .grad-4{background:linear-gradient(135deg,#2d1b69,#11998e,#38ef7d)}
+    .grad-5{background:linear-gradient(135deg,#3d0c02,#c62a47,#f7971e,#ffd200)}
+    .grad-6{background:linear-gradient(135deg,#000428,#004e92,#c471ed,#12c2e9)}
+
+    /* BADGES */
+    .card-badges {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .badge {
+      font-family: 'Space Mono', monospace; font-size: 0.6rem;
+      letter-spacing: 1.5px; padding: 4px 12px; border-radius: 100px;
+      backdrop-filter: blur(10px);
+    }
+    .badge-viral { background: rgba(244,63,94,0.85); color: #fff; }
+    .badge-trending { background: rgba(251,191,36,0.85); color: #000; }
+    .badge-new { background: rgba(167,139,250,0.85); color: #000; }
+    .badge-quality { background: rgba(0,0,0,0.6); color: var(--gold); border: 1px solid rgba(251,191,36,0.3); }
+
+    /* CARD BODY */
+    .card-body { padding: 1.2rem; }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-title { font-size: 1rem; font-weight: 600; letter-spacing: 0.3px; }
+    .card-stats { display: flex; gap: 12px; align-items: center; }
+    .card-stat { font-family: 'Space Mono', monospace; font-size: 0.65rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+
+    /* ★ PROMPT BOX ★ */
+    .prompt-box {
+      background: var(--prompt-bg);
+      border: 1px solid rgba(167,139,250,0.15);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px; padding: 10px 14px;
+      margin-top: 10px; position: relative;
+    }
+    .prompt-label {
+      font-family: 'Space Mono', monospace; font-size: 0.58rem;
+      letter-spacing: 3px; color: var(--accent); margin-bottom: 6px;
+    }
+    .prompt-text {
+      font-size: 0.78rem; color: rgba(241,240,255,0.75);
+      line-height: 1.6; font-family: 'Space Mono', monospace;
+      padding-right: 60px;
+    }
+    .copy-btn {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(167,139,250,0.12);
+      border: 1px solid rgba(167,139,250,0.2);
+      color: var(--accent); font-family: 'Space Mono', monospace;
+      font-size: 0.58rem; letter-spacing: 1px; padding: 3px 10px;
+      cursor: pointer; border-radius: 4px; transition: all 0.2s;
+    }
+    .copy-btn:hover { background: var(--accent); color: #000; }
+    .copy-btn.copied { background: #22c55e; border-color: #22c55e; color: #000; }
+
+    /* CARD FOOTER */
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-family: 'Space Mono', monospace; font-size: 0.58rem; letter-spacing: 1px;
+      padding: 3px 10px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); border-radius: 100px; color: var(--muted);
+    }
+    .like-btn {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+      font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    }
+    .like-btn:hover { color: var(--hot); }
+    .like-btn.liked { color: var(--hot); }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border); text-align: center;
+      padding: 2.5rem; font-family: 'Space Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 2px; color: var(--muted);
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(25px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes revealCard { to{opacity:1;transform:translateY(0)} }
+
+    @media (max-width: 600px) {
+      .gallery { grid-template-columns: 1fr; }
+      nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AI·VISIONS</div>
+  <nav>
+    <a href="#gallery">Gallery</a>
+    <a href="#gallery">Trending</a>
+    <a href="#gallery">Prompts</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div class="trending-badge"><span class="fire">🔥</span> VIRAL AI IMAGES + PROMPTS</div>
+  <h1>Every Image.<br/><span class="hl">Every Prompt.</span></h1>
+  <p>Real AI-generated visuals made with Gemini AI — with the exact prompt used to create them. Copy & use free!</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">8K</div><div class="stat-label">MAX QUALITY</div></div>
+  <div class="stat"><div class="stat-num">100%</div><div class="stat-label">AI GENERATED</div></div>
+  <div class="stat"><div class="stat-num">FREE</div><div class="stat-label">ALL PROMPTS</div></div>
+  <div class="stat"><div class="stat-num">GEMINI</div><div class="stat-label">POWERED BY</div></div>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-btn active">ALL</button>
+  <button class="filter-btn">CINEMATIC</button>
+  <button class="filter-btn">FANTASY</button>
+  <button class="filter-btn">SCI-FI</button>
+  <button class="filter-btn">PORTRAIT</button>
+  <button class="filter-btn">NATURE</button>
+  <button class="filter-btn">DARK ART</button>
+</div>
+
+<div class="gallery-wrap">
+<div class="gallery" id="gallery">
+
+  <!-- ══ CARD 1 ══ -->
+  <div class="art-card">
+    <div class="img-wrap">
+      <div class="grad-1" style="width:100%;height:100%">
+        <!-- ✅ APNI IMAGE AISE DAALO:
+             1. Image GitHub pe upload karo
+             2. Neeche ki line uncomment karo
+             3. "image1.jpg" ki jagah apna file name daalo -->
+        <!-- <img src="image1.jpg" alt="Cosmic Warrior"> -->
+        <div class="img-placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          YAHAN IMAGE AAYEGI
+        </div>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-viral">🔥 VIRAL</span>
+        <span class="badge badge-quality">8K</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <div class="card-title">Cosmic Warrior</div>
+        <div class="card-stats">
+          <span class="card-stat">👁 24K</span>
+          <span class="card-stat">❤️ 8.2K</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">PROMPT USED</div>
+        <button class="copy-btn" onclick="copyPrompt(this,'a powerful warrior standing on a mountain, cosmic galaxy background, dramatic cinematic lighting, 8k ultra realistic, hyperdetailed armor, volumetric fog, golden hour')">COPY</button>
+        <div class="prompt-text">a powerful warrior standing on a mountain, cosmic galaxy background, dramatic cinematic lighting, 8k ultra realistic, hyperdetailed armor, volumetric fog, golden hour</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-tags"><span class="tag">cinematic</span><span class="tag">warrior</span><span class="tag">8k</span></div>
+        <button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CARD 2 ══ -->
+  <div class="art-card">
+    <div class="img-wrap">
+      <div class="grad-2" style="width:100%;height:100%">
+        <!-- <img src="image2.jpg" alt="Ocean of Stars"> -->
+        <div class="img-placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          YAHAN IMAGE AAYEGI
+        </div>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-trending">📈 TRENDING</span>
+        <span class="badge badge-quality">4K</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <div class="card-title">Ocean of Stars</div>
+        <div class="card-stats">
+          <span class="card-stat">👁 18K</span>
+          <span class="card-stat">❤️ 5.4K</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">PROMPT USED</div>
+        <button class="copy-btn" onclick="copyPrompt(this,'deep ocean underwater scene, bioluminescent creatures glowing blue and purple, stars visible through water surface, photorealistic 4k, surreal dreamlike atmosphere, epic scale')">COPY</button>
+        <div class="prompt-text">deep ocean underwater scene, bioluminescent creatures glowing blue and purple, stars visible through water surface, photorealistic 4k, surreal dreamlike atmosphere, epic scale</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-tags"><span class="tag">fantasy</span><span class="tag">ocean</span><span class="tag">4k</span></div>
+        <button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CARD 3 ══ -->
+  <div class="art-card">
+    <div class="img-wrap">
+      <div class="grad-3" style="width:100%;height:100%">
+        <!-- <img src="image3.jpg" alt="Neon Forest"> -->
+        <div class="img-placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          YAHAN IMAGE AAYEGI
+        </div>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-new">✨ NEW</span>
+        <span class="badge badge-quality">8K</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <div class="card-title">Neon Forest</div>
+        <div class="card-stats">
+          <span class="card-stat">👁 12K</span>
+          <span class="card-stat">❤️ 3.1K</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">PROMPT USED</div>
+        <button class="copy-btn" onclick="copyPrompt(this,'ancient magical forest at night, glowing neon teal trees, mystical fog, moonlight streaming through branches, ultra detailed 8k, cinematic fantasy, ethereal atmosphere')">COPY</button>
+        <div class="prompt-text">ancient magical forest at night, glowing neon teal trees, mystical fog, moonlight streaming through branches, ultra detailed 8k, cinematic fantasy, ethereal atmosphere</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-tags"><span class="tag">nature</span><span class="tag">neon</span><span class="tag">8k</span></div>
+        <button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CARD 4 ══ -->
+  <div class="art-card">
+    <div class="img-wrap">
+      <div class="grad-4" style="width:100%;height:100%">
+        <!-- <img src="image4.jpg" alt="Phoenix Rising"> -->
+        <div class="img-placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          YAHAN IMAGE AAYEGI
+        </div>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-viral">🔥 VIRAL</span>
+        <span class="badge badge-quality">8K</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <div class="card-title">Phoenix Rising</div>
+        <div class="card-stats">
+          <span class="card-stat">👁 31K</span>
+          <span class="card-stat">❤️ 11K</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">PROMPT USED</div>
+        <button class="copy-btn" onclick="copyPrompt(this,'majestic phoenix bird rising from golden flames, wings spread wide, dramatic dark sky, sparks and embers flying, ultra realistic feathers, 8k cinematic, mythology, epic composition')">COPY</button>
+        <div class="prompt-text">majestic phoenix bird rising from golden flames, wings spread wide, dramatic dark sky, sparks and embers flying, ultra realistic feathers, 8k cinematic, mythology, epic composition</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-tags"><span class="tag">mythology</span><span class="tag">phoenix</span><span class="tag">8k</span></div>
+        <button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CARD 5 ══ -->
+  <div class="art-card">
+    <div class="img-wrap">
+      <div class="grad-5" style="width:100%;height:100%">
+        <!-- <img src="image5.jpg" alt="Cyberpunk India"> -->
+        <div class="img-placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          YAHAN IMAGE AAYEGI
+        </div>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-trending">📈 TRENDING</span>
+        <span class="badge badge-quality">4K</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <div class="card-title">Cyberpunk India</div>
+        <div class="card-stats">
+          <span class="card-stat">👁 27K</span>
+          <span class="card-stat">❤️ 9.8K</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">PROMPT USED</div>
+        <button class="copy-btn" onclick="copyPrompt(this,'futuristic cyberpunk Indian city at night, neon signs in Hindi, rain reflections on streets, flying cars, crowded marketplace below glowing skyscrapers, 4k hyperrealistic, blade runner style')">COPY</button>
+        <div class="prompt-text">futuristic cyberpunk Indian city at night, neon signs in Hindi, rain reflections on streets, flying cars, crowded marketplace below glowing skyscrapers, 4k hyperrealistic, blade runner style</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-tags"><span class="tag">cyberpunk</span><span class="tag">india</span><span class="tag">4k</span></div>
+        <button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CARD 6 ══ -->
+  <div class="art-card">
+    <div class="img-wrap">
+      <div class="grad-6" style="width:100%;height:100%">
+        <!-- <img src="image6.jpg" alt="Void Walker"> -->
+        <div class="img-placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          YAHAN IMAGE AAYEGI
+        </div>
+      </div>
+      <div class="card-badges">
+        <span class="badge badge-new">✨ NEW</span>
+        <span class="badge badge-quality">8K</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <div class="card-title">Void Walker</div>
+        <div class="card-stats">
+          <span class="card-stat">👁 9K</span>
+          <span class="card-stat">❤️ 2.7K</span>
+        </div>
+      </div>
+      <div class="prompt-box">
+        <div class="prompt-label">PROMPT USED</div>
+        <button class="copy-btn" onclick="copyPrompt(this,'lone figure walking through a portal between dimensions, swirling galaxy vortex, dark silhouette with glowing edges, 8k sci-fi concept art, dramatic depth of field, mysterious and epic')">COPY</button>
+        <div class="prompt-text">lone figure walking through a portal between dimensions, swirling galaxy vortex, dark silhouette with glowing edges, 8k sci-fi concept art, dramatic depth of field, mysterious and epic</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-tags"><span class="tag">sci-fi</span><span class="tag">portal</span><span class="tag">8k</span></div>
+        <button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<footer>AI·VISIONS — MADE WITH GEMINI AI — ALL PROMPTS FREE TO USE 🔥</footer>
+
+<script>
+  function copyPrompt(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'COPIED!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+  function toggleLike(btn) { btn.classList.toggle('liked'); }
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
